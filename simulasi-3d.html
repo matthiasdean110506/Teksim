@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Simulator Antrean 3D - RS Universitas Airlangga</title>
+<style>
+  :root {
+    --its-navy: #0F2D69;
+    --its-navy-deep: #091E48;
+    --its-royal: #1E64B4;
+    --its-gold: #F2B705;
+    --bg: #F3F7FC;
+    --card: #FFFFFF;
+    --border: #D5E3F3;
+    --fg: #1A2B49;
+    --muted: #5A6E8C;
+    --sec: #EBF2FA;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--fg);
+    min-height: 100vh;
+  }
+  .wrap {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 14px 18px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: 0 3px 12px rgba(15,45,105,0.05);
+  }
+  header.card {
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .row-tight { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .badge-3d {
+    width: 40px; height: 40px; border-radius: 12px;
+    background: var(--its-navy); color: var(--its-gold);
+    border: 1.5px solid rgba(242,183,5,0.65);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 14px; flex-shrink: 0;
+  }
+  .brand h1 { font-size: 16px; font-weight: 700; line-height: 1.2; }
+  .brand p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .subbar {
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+  .btn {
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    background: var(--sec);
+    color: var(--fg);
+    border-color: var(--border);
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: opacity 0.15s ease;
+  }
+  .btn:hover { opacity: 0.88; }
+  .btn-play { background: #16A34A; color: #fff; border-color: #16A34A; font-weight: 700; }
+  .btn-pause { background: var(--its-gold); color: var(--its-navy-deep); border-color: var(--its-gold); font-weight: 700; }
+  .btn-navy { background: var(--its-navy); color: #fff; border-color: var(--its-navy); font-weight: 700; }
+  .btn-rec { background: #DC2626; color: #fff; border-color: #DC2626; font-weight: 700; }
+  @keyframes pulseRec {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(220,38,38,0.65); }
+    50% { box-shadow: 0 0 0 8px rgba(220,38,38,0); }
+  }
+  .rec-pulse { animation: pulseRec 1.1s infinite; }
+  .speed-lbl {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 10px; border-radius: 8px;
+    background: var(--sec); border: 1px solid var(--border);
+    font-size: 12px; font-weight: 600;
+  }
+  .speed-lbl select {
+    border: none; background: transparent; font-size: 12px; font-weight: 700; color: var(--fg); cursor: pointer; outline: none;
+  }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .kpi {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px;
+  }
+  .kpi-lbl { font-size: 12px; font-weight: 600; color: var(--muted); }
+  .kpi-val { font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 2px; color: var(--its-navy); }
+  .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .viewport-head {
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 12px;
+  }
+  .pill {
+    padding: 2px 10px; border-radius: 999px;
+    background: var(--sec); border: 1px solid var(--border);
+    font-weight: 600; font-size: 12px;
+  }
+  .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; color: var(--muted); }
+  .leg { display: inline-flex; align-items: center; gap: 5px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+  #canvas3d { display: block; width: 100%; height: auto; touch-action: none; cursor: grab; border-radius: 0 0 16px 16px; }
+  #canvas3d:active { cursor: grabbing; }
+
+  .util-card { padding: 14px 16px; }
+  .util-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px 20px;
+    margin-top: 10px;
+  }
+  .util-item { display: flex; flex-direction: column; gap: 4px; }
+  .util-top { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; }
+  .util-meta { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .bar-track { height: 10px; border-radius: 999px; background: var(--sec); position: relative; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 999px; width: 0%; background: var(--its-royal); transition: width 0.15s linear; }
+  .bar-thresh { position: absolute; left: 50%; top: 0; bottom: 0; width: 1.5px; background: rgba(15,45,105,0.35); }
+
+  /* Modal */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(9,30,72,0.48);
+    display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    max-width: 680px; width: 100%; overflow: hidden; box-shadow: 0 20px 50px rgba(9,30,72,0.28);
+  }
+  .modal-head {
+    padding: 12px 18px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .modal-head h2 { font-size: 14px; font-weight: 700; }
+  .modal-grid {
+    padding: 16px 18px;
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+  }
+  .field {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px; display: flex; flex-direction: column; gap: 5px; font-size: 12px;
+  }
+  .field span.lbl { font-weight: 700; color: var(--its-navy); }
+  .field span.hint { color: var(--muted); font-size: 11px; }
+  .field input, .field select {
+    padding: 6px 8px; border-radius: 6px; border: 1px solid #BFD3EC; background: #fff;
+    font-size: 12px; font-weight: 700; color: var(--fg);
+  }
+  .modal-foot {
+    padding: 12px 18px; border-top: 1px solid var(--border);
+    display: flex; justify-content: flex-end; gap: 8px; background: #F8FBFF;
+  }
+
+  @media (max-width: 960px) {
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .util-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .modal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 600px) {
+    .util-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="card">
+    <div class="row">
+      <div class="brand">
+        <div class="badge-3d">3D</div>
+        <div>
+          <h1>Simulator Antrean 3D - RS Universitas Airlangga</h1>
+          <p>Diorama 3D Interaktif | Poli THT-KL &amp; Poli Urologi (BPJS) | 13 Distribusi EasyFit</p>
+        </div>
+      </div>
+
+      <div class="row-tight">
+        <button id="btnPlayPause" onclick="togglePlay()" class="btn btn-play">Mulai</button>
+        <button onclick="resetSim()" class="btn">Reset</button>
+        <label class="speed-lbl">
+          <span>Speed</span>
+          <select id="speedSelect" onchange="setSpeed(this.value)">
+            <option value="20">20x</option>
+            <option value="50">50x</option>
+            <option value="90" selected>90x</option>
+            <option value="180">180x</option>
+            <option value="320">320x</option>
+          </select>
+        </label>
+        <button id="btnAutoOrbit" onclick="toggleAutoOrbit()" class="btn">Putar Otomatis</button>
+        <button id="btnRecord" onclick="toggleRecord()" class="btn btn-rec">Rekam Video</button>
+        <button onclick="openSettings()" class="btn">Pengaturan</button>
+        <a href="index.html" class="btn">Versi 2D</a>
+      </div>
+    </div>
+
+    <div class="row subbar">
+      <div class="row-tight">
+        <button id="btnPresetAwal" onclick="applyPreset('awal')" class="btn btn-navy">Sistem Awal (12 Server)</button>
+        <button id="btnPresetOpt" onclick="applyPreset('optimum')" class="btn">Sistem Optimum (8 Server)</button>
+        <button id="btnPresetUro" onclick="applyPreset('uro3')" class="btn">+1 Tindakan Urologi (9)</button>
+      </div>
+
+      <div class="row-tight">
+        <span style="font-size:12px;font-weight:600;color:var(--muted);">Kamera:</span>
+        <button onclick="setCamPreset('iso')" class="btn">Isometrik 3D</button>
+        <button onclick="setCamPreset('front')" class="btn">Depan</button>
+        <button onclick="setCamPreset('uro')" class="btn">Fokus Urologi</button>
+        <button onclick="setCamPreset('top')" class="btn">Atas</button>
+        <button onclick="nudgeZoom(0.18)" title="Zoom In" class="btn">+</button>
+        <button onclick="nudgeZoom(-0.18)" title="Zoom Out" class="btn">-</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-lbl">Waktu Simulasi</div>
+      <div id="kpiClock" class="kpi-val">00:00:00</div>
+      <div id="kpiClockSub" class="kpi-sub">Target 88 pasien (Seed 2026)</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">Pasien Selesai (Exit)</div>
+      <div id="kpiExited" class="kpi-val">0 / 88</div>
+      <div id="kpiActive" class="kpi-sub">Di sistem: 0 | Antre: 0</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">Rata-rata Lama di Sistem</div>
+      <div id="kpiLOS" class="kpi-val">0,0 mnt</div>
+      <div id="kpiLOSSub" class="kpi-sub">0 detik</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">Status Sistem</div>
+      <div id="kpiServers" class="kpi-val">12 Server</div>
+      <div id="kpiBottleneck" class="kpi-sub">Titik tersibuk: -</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="viewport-head">
+      <div class="row-tight" style="font-weight:700;">
+        <span>Viewport Diorama 3D RS UNAIR</span>
+        <span id="badgeScenario" class="pill">Sistem Awal - 12 Server</span>
+      </div>
+      <div class="legend">
+        <span class="leg"><span class="dot" style="background:#0284C7"></span>Pasien THT-KL</span>
+        <span class="leg"><span class="dot" style="background:#D97706"></span>Pasien Urologi</span>
+        <span class="leg"><span class="dot" style="background:#22C55E"></span>Server Kosong</span>
+        <span class="leg"><span class="dot" style="background:#EF4444"></span>Server Sibuk</span>
+        <span style="font-weight:600;">Drag = Putar 360 deg | Scroll = Zoom</span>
+      </div>
+    </div>
+    <canvas id="canvas3d" width="1400" height="640"></canvas>
+  </section>
+
+  <section class="card util-card">
+    <div class="row">
+      <span style="font-size:12.5px;font-weight:700;">Utilitas Rata-Rata Tiap Tahapan (Real-Time)</span>
+      <span style="font-size:12px;color:var(--muted);">Batas kategori sibuk = 50%</span>
+    </div>
+    <div id="utilGrid" class="util-grid"></div>
+  </section>
+</div>
+
+<div id="settingsModal" onclick="if(event.target===this) closeSettings()" class="modal-bg">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>Pengaturan Server &amp; Parameter Simulasi 3D</h2>
+      <button onclick="closeSettings()" class="btn">Tutup</button>
+    </div>
+    <div class="modal-grid">
+      <label class="field">
+        <span class="lbl">Registrasi</span>
+        <input type="number" id="inReg" min="1" max="3" value="3">
+        <span class="hint">Awal: 3 | Opt: 1</span>
+      </label>
+      <label class="field">
+        <span class="lbl">Pem. Umum THT-KL</span>
+        <input type="number" id="inPemTht" min="1" max="2" value="1">
+        <span class="hint">Default: 1</span>
+      </label>
+      <label class="field">
+        <span class="lbl">Pem. Umum Urologi</span>
+        <input type="number" id="inPemUro" min="1" max="2" value="1">
+        <span class="hint">Default: 1</span>
+      </label>
+      <label class="field">
+        <span class="lbl">Tindakan THT-KL</span>
+        <input type="number" id="inTindTht" min="1" max="3" value="2">
+        <span class="hint">Default: 2</span>
+      </label>
+      <label class="field">
+        <span class="lbl">Tindakan Urologi</span>
+        <input type="number" id="inTindUro" min="1" max="3" value="2">
+        <span class="hint">Awal: 2 | Coba 3</span>
+      </label>
+      <label class="field">
+        <span class="lbl">Farmasi</span>
+        <input type="number" id="inFarm" min="1" max="3" value="3">
+        <span class="hint">Awal: 3 | Opt: 1</span>
+      </label>
+      <label class="field">
+        <span class="lbl">Target Pasien</span>
+        <input type="number" id="inTargetN" min="20" max="150" value="88">
+      </label>
+      <label class="field">
+        <span class="lbl">Random Seed</span>
+        <input type="number" id="inSeed" min="1" max="999999" value="2026">
+      </label>
+      <label class="field">
+        <span class="lbl">Mode Kedatangan</span>
+        <select id="inArrMode">
+          <option value="demo" selected>Demo Presentasi</option>
+          <option value="exact">EasyFit Eksak (Pearson V)</option>
+        </select>
+      </label>
+    </div>
+    <div class="modal-foot">
+      <button onclick="closeSettings()" class="btn">Batal</button>
+      <button onclick="saveSettings()" class="btn btn-navy">Terapkan &amp; Reset</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// =========================================================================
+// 1. SEEDED PRNG & EXACT 13 EASYFIT DISTRIBUTIONS (RS UNAIR)
+// =========================================================================
+function createRNG(seed) {
+  let a = seed >>> 0;
+  return function() {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+class DistSampler {
+  constructor(seed) { this.u = createRNG(seed); this._spare = null; }
+  uniform() { let x = this.u(); while (x <= 1e-12 || x >= 1 - 1e-12) x = this.u(); return x; }
+  normal() {
+    if (this._spare !== null) { const v = this._spare; this._spare = null; return v; }
+    const u1 = this.uniform(), u2 = this.uniform();
+    const r = Math.sqrt(-2 * Math.log(u1)), th = 2 * Math.PI * u2;
+    this._spare = r * Math.sin(th);
+    return r * Math.cos(th);
+  }
+  gamma(alpha, beta) {
+    if (alpha < 1) return beta * this.gamma(alpha + 1, 1) * Math.pow(this.uniform(), 1 / alpha);
+    const d = alpha - 1 / 3, c = 1 / Math.sqrt(9 * d);
+    while (true) {
+      let x, v;
+      do { x = this.normal(); v = 1 + c * x; } while (v <= 0);
+      v = v * v * v;
+      const u = this.uniform();
+      if (u < 1 - 0.0331 * x * x * x * x) return beta * d * v;
+      if (Math.log(u) < 0.5 * x * x + d * (1 - v + Math.log(v))) return beta * d * v;
+    }
+  }
+  gamma3P(a, b, g) { return Math.max(8, g + this.gamma(a, b)); }
+  pearson5(a, b, g = 0, cap = Infinity) { return Math.min(cap, Math.max(2, g + b / Math.max(1e-6, this.gamma(a, 1)))); }
+  johnsonSB(g, d, l, xi) { return Math.max(8, xi + l / (1 + Math.exp(-(this.normal() - g) / d))); }
+  logLogistic(a, b, g = 0, cap = 6000) { const u = this.uniform(); return Math.min(cap, Math.max(8, g + b * Math.pow(u / (1 - u), 1 / a))); }
+  weibull(a, b) { return Math.max(10, b * Math.pow(-Math.log(1 - this.uniform()), 1 / a)); }
+  invGaussian(l, m, g = 0, cap = 9000) {
+    const v = this.normal(), y = v * v;
+    const x = m + (m * m * y) / (2 * l) - (m / (2 * l)) * Math.sqrt(4 * m * l * y + m * m * y * y);
+    const ig = (this.uniform() <= m / (m + x)) ? x : (m * m) / x;
+    return Math.min(cap, Math.max(25, g + ig));
+  }
+}
+
+const CONFIG = {
+  scenarioName: 'Sistem Awal - 12 Server',
+  presetKey: 'awal',
+  counts: { reg: 3, pemTht: 1, pemUro: 1, tindTht: 2, tindUro: 2, farm: 3 },
+  targetN: 88,
+  seed: 2026,
+  arrivalMode: 'demo',
+  speed: 90
+};
+
+const STAGE_META = [
+  { key: 'reg',     label: '1. Registrasi',        short: 'Registrasi' },
+  { key: 'pemTht',  label: '2A. Pem. Umum THT-KL', short: 'Pem. THT-KL' },
+  { key: 'pemUro',  label: '2B. Pem. Umum Urologi',short: 'Pem. Urologi' },
+  { key: 'tindTht', label: '3A. Tindakan THT-KL',  short: 'Tind. THT-KL' },
+  { key: 'tindUro', label: '3B. Tindakan Urologi', short: 'Tind. Urologi' },
+  { key: 'farm',    label: '4. Farmasi & Bayar',   short: 'Farmasi' }
+];
+
+function sampleServiceTime(rng, stageKey, idx) {
+  switch (stageKey) {
+    case 'reg':
+      if (idx % 3 === 0) return rng.johnsonSB(0.98326, 1.6417, 190.92, -15.223);
+      if (idx % 3 === 1) return rng.johnsonSB(0.89392, 0.59533, 171.22, 18.026);
+      return rng.pearson5(7.4373, 452.8, -16.743, 800);
+    case 'pemTht': return rng.logLogistic(3.6323, 529.44, -103.22, 2200);
+    case 'pemUro': return rng.gamma3P(0.67673, 909.29, 19.02);
+    case 'tindTht': return (idx % 2 === 0) ? rng.logLogistic(2.4942, 529.93, 0, 2800) : rng.weibull(1.487, 710.62);
+    case 'tindUro': return (idx % 2 === 0) ? rng.invGaussian(22803.0, 2944.3, -1240.1, 6500) : rng.invGaussian(3979.1, 1780.2, 0, 6500);
+    case 'farm':
+      if (idx % 3 === 0) return rng.logLogistic(2.1903, 38.247, 22.998, 600);
+      if (idx % 3 === 1) return rng.logLogistic(2.1286, 71.334, -2.4523, 600);
+      return rng.logLogistic(2.552, 61.438, 3.5864, 600);
+    default: return 120;
+  }
+}
+
+function sampleInterArrival(rng) {
+  if (CONFIG.arrivalMode === 'exact') return rng.pearson5(0.50231, 0.6795, 0, 3600);
+  const raw = rng.pearson5(0.50231, 0.6795, 0, 400);
+  return Math.min(400, Math.max(12, raw * 1.15 + rng.uniform() * 135));
+}
+
+// =========================================================================
+// 2. 3D HOSPITAL WORLD COORDINATES
+// =========================================================================
+const WORLD = {
+  entrance: { x: -278, z: 0 },
+  exit:     { x: 278,  z: 0 },
+  zones: {
+    reg:     { cx: -182, cz: 0,   w: 96,  d: 184, color: '#DBEAFE', border: '#1E64B4', label: '1. REGISTRASI', maxSlots: 3 },
+    pemTht:  { cx: -58,  cz: -82, w: 98,  d: 118, color: '#E0F2FE', border: '#0284C7', label: '2A. PEM. THT-KL', maxSlots: 1 },
+    pemUro:  { cx: -58,  cz: 82,  w: 98,  d: 118, color: '#FEF3C7', border: '#D97706', label: '2B. PEM. UROLOGI', maxSlots: 1 },
+    tindTht: { cx: 68,   cz: -82, w: 122, d: 126, color: '#E0F2FE', border: '#0284C7', label: '3A. TINDAKAN THT-KL', maxSlots: 2 },
+    tindUro: { cx: 68,   cz: 82,  w: 122, d: 126, color: '#FEF3C7', border: '#D97706', label: '3B. TINDAKAN UROLOGI', maxSlots: 2 },
+    farm:    { cx: 192,  cz: 0,   w: 96,  d: 184, color: '#DBEAFE', border: '#163876', label: '4. FARMASI', maxSlots: 3 }
+  }
+};
+
+function getServer3DCoords(stageKey, activeCount) {
+  const z = WORLD.zones[stageKey];
+  const slots = Math.max(activeCount, z.maxSlots);
+  const res = [];
+  const xDesk = z.cx + z.w * 0.25;
+  const usableD = z.d - 24;
+  for (let i = 0; i < slots; i++) {
+    const step = usableD / slots;
+    const zDesk = (z.cz - usableD / 2) + step * (i + 0.5);
+    res.push({
+      x: xDesk, z: zDesk, step,
+      patientX: xDesk - 21, patientZ: zDesk,
+      staffX: xDesk + 13, staffZ: zDesk,
+      active: i < activeCount
+    });
+  }
+  return res;
+}
+
+function getQueue3DSpot(stageKey, idx) {
+  const z = WORLD.zones[stageKey];
+  const cols = (stageKey === 'tindTht' || stageKey === 'tindUro') ? 4 : 3;
+  const rows = (stageKey === 'reg' || stageKey === 'farm') ? 7 : 5;
+  const col = idx % cols;
+  const row = Math.floor(idx / cols) % rows;
+  const layer = Math.floor(idx / (cols * rows));
+  return {
+    x: z.cx - z.w * 0.36 + col * 14 + layer * 4,
+    z: z.cz - z.d * 0.36 + row * 18
+  };
+}
+
+// =========================================================================
+// 3. DISCRETE-EVENT SIMULATION ENGINE
+// =========================================================================
+let sim = null, running = false, autoOrbit = false, lastFrameTs = null;
+
+function createSimulation() {
+  const rng = new DistSampler(CONFIG.seed);
+  const arrivals = [];
+  let t = 0;
+  for (let i = 1; i <= CONFIG.targetN; i++) {
+    if (i > 1) t += sampleInterArrival(rng);
+    arrivals.push({ id: i, arriveAt: t, poli: rng.uniform() < 0.5 ? 'tht' : 'uro' });
+  }
+  const stages = {};
+  STAGE_META.forEach(m => {
+    const n = CONFIG.counts[m.key];
+    stages[m.key] = {
+      key: m.key, activeCount: n, queue: [],
+      servers: getServer3DCoords(m.key, n).map((pos, idx) => ({
+        idx, active: pos.active, pos, patient: null, startTime: 0, endTime: 0, busyTotal: 0
+      }))
+    };
+  });
+  return { rng, time: 0, arrivals, nextArrivalIdx: 0, patients: [], completed: [], stages, finished: false };
+}
+
+function updateQueueTargets(stageKey) {
+  sim.stages[stageKey].queue.forEach((p, idx) => {
+    const s = getQueue3DSpot(stageKey, idx);
+    p.tx = s.x; p.tz = s.z;
+  });
+}
+
+function startService(patient, stage, server) {
+  const dur = sampleServiceTime(sim.rng, stage.key, server.idx);
+  server.patient = patient; server.startTime = sim.time; server.endTime = sim.time + dur;
+  patient.state = 'serving'; patient.server = server;
+  patient.tx = server.pos.patientX; patient.tz = server.pos.patientZ;
+}
+
+function enqueuePatient(patient, stageKey) {
+  const st = sim.stages[stageKey];
+  patient.stage = stageKey;
+  const free = st.servers.find(s => s.active && s.patient === null);
+  if (free) startService(patient, st, free);
+  else { st.queue.push(patient); patient.state = 'queued'; updateQueueTargets(stageKey); }
+}
+
+function advancePatientStage(patient, fromKey) {
+  patient.server = null;
+  if (fromKey === 'reg') enqueuePatient(patient, patient.poli === 'tht' ? 'pemTht' : 'pemUro');
+  else if (fromKey === 'pemTht') enqueuePatient(patient, 'tindTht');
+  else if (fromKey === 'pemUro') enqueuePatient(patient, 'tindUro');
+  else if (fromKey === 'tindTht' || fromKey === 'tindUro') enqueuePatient(patient, 'farm');
+  else if (fromKey === 'farm') {
+    patient.state = 'exiting'; patient.stage = 'exit';
+    patient.endTime = sim.time; patient.los = patient.endTime - patient.startTime;
+    patient.tx = WORLD.exit.x; patient.tz = WORLD.exit.z;
+    sim.completed.push(patient);
+  }
+}
+
+function stepSim(dtSim) {
+  if (sim.finished) return;
+  const targetTime = sim.time + dtSim;
+  let guard = 0;
+  while (guard++ < 400) {
+    let nextEvTime = targetTime, nextType = null, nextObj = null;
+    if (sim.nextArrivalIdx < sim.arrivals.length && sim.arrivals[sim.nextArrivalIdx].arriveAt <= nextEvTime) {
+      nextEvTime = sim.arrivals[sim.nextArrivalIdx].arriveAt; nextType = 'arrival'; nextObj = sim.arrivals[sim.nextArrivalIdx];
+    }
+    for (const key of Object.keys(sim.stages)) {
+      const st = sim.stages[key];
+      for (const srv of st.servers) {
+        if (srv.active && srv.patient !== null && srv.endTime <= nextEvTime) {
+          nextEvTime = srv.endTime; nextType = 'complete'; nextObj = { stage: st, server: srv };
+        }
+      }
+    }
+    const stepDur = nextEvTime - sim.time;
+    if (stepDur > 0) {
+      for (const key of Object.keys(sim.stages)) {
+        for (const srv of sim.stages[key].servers) {
+          if (srv.active && srv.patient !== null) srv.busyTotal += stepDur;
+        }
+      }
+      sim.time = nextEvTime;
+    }
+    if (nextType === null) break;
+    if (nextType === 'arrival') {
+      sim.nextArrivalIdx++;
+      const p = {
+        id: nextObj.id, poli: nextObj.poli, startTime: sim.time, endTime: null, los: 0,
+        x: WORLD.entrance.x, z: WORLD.entrance.z, tx: WORLD.entrance.x, tz: WORLD.entrance.z,
+        walkPhase: nextObj.id * 1.3, moving: true, state: 'entering', stage: 'reg', server: null, alpha: 1
+      };
+      sim.patients.push(p);
+      enqueuePatient(p, 'reg');
+    } else {
+      const { stage, server } = nextObj;
+      const done = server.patient; server.patient = null;
+      advancePatientStage(done, stage.key);
+      if (stage.queue.length > 0) {
+        startService(stage.queue.shift(), stage, server);
+        updateQueueTargets(stage.key);
+      }
+    }
+  }
+  if (sim.completed.length >= CONFIG.targetN) {
+    sim.finished = true; running = false; updatePlayButton();
+  }
+}
+
+function updateVisuals(dtReal) {
+  const lerp = Math.min(1, dtReal * 8.5);
+  for (const p of sim.patients) {
+    const dx = p.tx - p.x, dz = p.tz - p.z;
+    const dist = Math.hypot(dx, dz);
+    p.moving = dist > 1.8;
+    if (p.moving) p.walkPhase += dtReal * 13;
+    p.x += dx * lerp;
+    p.z += dz * lerp;
+    if (p.state === 'exiting' && dist < 8) p.alpha = Math.max(0, p.alpha - dtReal * 3.2);
+  }
+}
+
+// =========================================================================
+// 4. PURE-JS 3D PERSPECTIVE ENGINE (ORBIT CAMERA + PAINTER'S SORT)
+// =========================================================================
+const canvas = document.getElementById('canvas3d');
+const ctx = canvas.getContext('2d');
+
+const cam = {
+  yaw: -0.44, pitch: 0.58, zoom: 1.18, panX: 0, panZ: 0,
+  tYaw: -0.44, tPitch: 0.58, tZoom: 1.18, tPanX: 0, tPanZ: 0
+};
+
+function setCamPreset(mode) {
+  autoOrbit = false; updateOrbitBtn();
+  if (mode === 'iso')   { cam.tYaw = -0.44; cam.tPitch = 0.58; cam.tZoom = 1.18; cam.tPanX = 0;  cam.tPanZ = 0; }
+  if (mode === 'front') { cam.tYaw = 0.0;   cam.tPitch = 0.44; cam.tZoom = 1.14; cam.tPanX = 0;  cam.tPanZ = 10; }
+  if (mode === 'uro')   { cam.tYaw = -0.28; cam.tPitch = 0.56; cam.tZoom = 1.75; cam.tPanX = 48; cam.tPanZ = 80; }
+  if (mode === 'top')   { cam.tYaw = 0.0;   cam.tPitch = 1.44; cam.tZoom = 1.10; cam.tPanX = 0;  cam.tPanZ = 0; }
+}
+
+function nudgeZoom(delta) { cam.tZoom = Math.max(0.7, Math.min(2.3, cam.tZoom + delta)); }
+function toggleAutoOrbit() { autoOrbit = !autoOrbit; updateOrbitBtn(); }
+
+function updateOrbitBtn() {
+  const b = document.getElementById('btnAutoOrbit');
+  b.className = autoOrbit ? 'btn btn-navy' : 'btn';
+  b.textContent = autoOrbit ? 'Sedang Berputar' : 'Putar Otomatis';
+}
+
+let dragging = false, lastMX = 0, lastMY = 0;
+canvas.addEventListener('pointerdown', e => {
+  dragging = true; lastMX = e.clientX; lastMY = e.clientY;
+  autoOrbit = false; updateOrbitBtn();
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove', e => {
+  if (!dragging) return;
+  const dx = e.clientX - lastMX, dy = e.clientY - lastMY;
+  lastMX = e.clientX; lastMY = e.clientY;
+  cam.tYaw -= dx * 0.0075;
+  cam.tPitch = Math.max(0.24, Math.min(1.48, cam.tPitch + dy * 0.0065));
+});
+canvas.addEventListener('pointerup', () => { dragging = false; });
+canvas.addEventListener('pointercancel', () => { dragging = false; });
+canvas.addEventListener('wheel', e => { e.preventDefault(); nudgeZoom(e.deltaY > 0 ? -0.10 : 0.10); }, { passive: false });
+
+function project(wx, wy, wz) {
+  const x0 = wx - cam.panX, y0 = wy, z0 = wz - cam.panZ;
+  const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+  const rx = x0 * cy - z0 * sy, rz1 = x0 * sy + z0 * cy;
+  const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+  const ry = y0 * cp - rz1 * sp, rz = y0 * sp + rz1 * cp;
+  const depth = 980 - rz;
+  const scale = (1480 * cam.zoom) / Math.max(120, depth);
+  return { sx: canvas.width * 0.5 + rx * scale, sy: canvas.height * 0.53 - ry * scale, depth, scale };
+}
+
+function shadeHex(hex, factor) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = Math.min(255, Math.max(0, Math.round(((n >> 16) & 255) * factor)));
+  const g = Math.min(255, Math.max(0, Math.round(((n >> 8) & 255) * factor)));
+  const b = Math.min(255, Math.max(0, Math.round((n & 255) * factor)));
+  return `rgb(${r},${g},${b})`;
+}
+
+function drawQuad(pts, fillStyle, strokeStyle = null, alpha = 1) {
+  ctx.save(); ctx.globalAlpha = alpha;
+  ctx.beginPath(); ctx.moveTo(pts[0].sx, pts[0].sy);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].sx, pts[i].sy);
+  ctx.closePath(); ctx.fillStyle = fillStyle; ctx.fill();
+  if (strokeStyle) { ctx.strokeStyle = strokeStyle; ctx.lineWidth = 0.85; ctx.stroke(); }
+  ctx.restore();
+}
+
+function draw3DBox(cx, yBot, cz, w, h, d, hexColor, alpha = 1, strokeColor = null) {
+  const hw = w / 2, hd = d / 2, yTop = yBot + h;
+  const v = [
+    project(cx - hw, yBot, cz - hd), project(cx + hw, yBot, cz - hd),
+    project(cx + hw, yBot, cz + hd), project(cx - hw, yBot, cz + hd),
+    project(cx - hw, yTop, cz - hd), project(cx + hw, yTop, cz - hd),
+    project(cx + hw, yTop, cz + hd), project(cx - hw, yTop, cz + hd)
+  ];
+  const faces = [
+    { idx: [4, 5, 6, 7], shade: 1.00 }, { idx: [3, 2, 6, 7], shade: 0.86 },
+    { idx: [0, 1, 5, 4], shade: 0.72 }, { idx: [1, 2, 6, 5], shade: 0.78 },
+    { idx: [0, 3, 7, 4], shade: 0.92 }
+  ];
+  const sorted = faces.map(f => {
+    const pts = f.idx.map(i => v[i]);
+    return { pts, avgD: (pts[0].depth + pts[1].depth + pts[2].depth + pts[3].depth) * 0.25, shade: f.shade };
+  }).sort((a, b) => b.avgD - a.avgD);
+
+  const startIdx = alpha < 0.98 ? 0 : 2;
+  for (let i = startIdx; i < sorted.length; i++) {
+    drawQuad(sorted[i].pts, shadeHex(hexColor, sorted[i].shade), strokeColor || shadeHex(hexColor, 0.58), alpha);
+  }
+}
+
+function draw3DHuman(wx, wz, shirtHex, pantsHex, walkPhase, moving, isStaff = false, alpha = 1) {
+  if (alpha <= 0.03) return;
+  const bob = moving ? Math.abs(Math.sin(walkPhase)) * 2.2 : 0;
+  const legSwing = moving ? Math.sin(walkPhase) * 3.0 : 0;
+  const sh = project(wx, 0.4, wz);
+  ctx.save(); ctx.globalAlpha = 0.24 * alpha; ctx.fillStyle = '#0F172A';
+  ctx.beginPath(); ctx.ellipse(sh.sx, sh.sy, 6.2 * sh.scale, 3.3 * sh.scale, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+
+  const pL1 = project(wx - 2.2, 0, wz + legSwing), pL2 = project(wx - 2.2, 8.5 + bob, wz);
+  const pR1 = project(wx + 2.2, 0, wz - legSwing), pR2 = project(wx + 2.2, 8.5 + bob, wz);
+  ctx.save(); ctx.globalAlpha = alpha; ctx.strokeStyle = pantsHex; ctx.lineCap = 'round';
+  ctx.lineWidth = Math.max(1.8, 3.2 * pL1.scale);
+  ctx.beginPath(); ctx.moveTo(pL1.sx, pL1.sy); ctx.lineTo(pL2.sx, pL2.sy); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(pR1.sx, pR1.sy); ctx.lineTo(pR2.sx, pR2.sy); ctx.stroke(); ctx.restore();
+
+  draw3DBox(wx, 8 + bob, wz, 8.5, 10.5, 5.5, shirtHex, alpha, shadeHex(shirtHex, 0.65));
+
+  const hd = project(wx, 22 + bob, wz);
+  const r = Math.max(2.6, 4.3 * hd.scale);
+  ctx.save(); ctx.globalAlpha = alpha;
+  ctx.fillStyle = '#F5CFB3'; ctx.beginPath(); ctx.arc(hd.sx, hd.sy, r, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = isStaff ? '#0F2D69' : '#1E293B';
+  ctx.beginPath(); ctx.arc(hd.sx, hd.sy - r * 0.22, r * 0.92, Math.PI * 1.05, Math.PI * -0.05); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.45)';
+  ctx.beginPath(); ctx.arc(hd.sx - r * 0.28, hd.sy - r * 0.28, r * 0.22, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function render3DScene() {
+  const W = canvas.width, H = canvas.height;
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, '#EBF3FC'); grad.addColorStop(1, '#F8FBFF');
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+
+  draw3DBox(0, -14, 0, 620, 14, 344, '#CBD5E1', 1, '#94A3B8');
+  draw3DBox(0, -2, 0, 616, 2, 340, '#F8FAFD', 1, '#CBD5E1');
+
+  ctx.save(); ctx.strokeStyle = 'rgba(148,163,184,0.22)'; ctx.lineWidth = 1;
+  for (let gx = -280; gx <= 280; gx += 40) {
+    const a = project(gx, 0.2, -160), b = project(gx, 0.2, 160);
+    ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke();
+  }
+  for (let gz = -160; gz <= 160; gz += 40) {
+    const a = project(-295, 0.2, gz), b = project(295, 0.2, gz);
+    ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke();
+  }
+  ctx.restore();
+
+  const drawFloorRect = (cx, cz, w, d, fill, stroke) => {
+    const hw = w / 2, hd = d / 2;
+    drawQuad([
+      project(cx - hw, 0.5, cz - hd), project(cx + hw, 0.5, cz - hd),
+      project(cx + hw, 0.5, cz + hd), project(cx - hw, 0.5, cz + hd)
+    ], fill, stroke, 0.92);
+  };
+  const drawFloorLine = (pts3d, color, width = 3.5) => {
+    ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.setLineDash([8, 6]); ctx.beginPath();
+    pts3d.forEach((pt, idx) => { const p = project(pt[0], 0.8, pt[1]); if (idx === 0) ctx.moveTo(p.sx, p.sy); else ctx.lineTo(p.sx, p.sy); });
+    ctx.stroke(); ctx.restore();
+  };
+
+  drawFloorLine([[-275, 0], [-230, 0]], '#1E64B4');
+  drawFloorLine([[-134, 0], [-120, 0], [-120, -82], [-107, -82]], '#0284C7');
+  drawFloorLine([[-134, 0], [-120, 0], [-120, 82], [-107, 82]], '#D97706');
+  drawFloorLine([[-9, -82], [7, -82]], '#0284C7');
+  drawFloorLine([[-9, 82], [7, 82]], '#D97706');
+  drawFloorLine([[129, -82], [136, -82], [136, 0], [144, 0]], '#1E64B4');
+  drawFloorLine([[129, 82], [136, 82], [136, 0], [144, 0]], '#1E64B4');
+  drawFloorLine([[240, 0], [278, 0]], '#16A34A');
+
+  for (const m of STAGE_META) {
+    const z = WORLD.zones[m.key];
+    const qLen = sim.stages[m.key].queue.length;
+    drawFloorRect(z.cx, z.cz, z.w, z.d, qLen >= 6 ? '#FEE2E2' : z.color, qLen >= 6 ? '#EF4444' : z.border);
+  }
+
+  const items = [];
+  const pushItem = (wx, wy, wz, drawFn) => items.push({ depth: project(wx, wy, wz).depth, draw: drawFn });
+
+  pushItem(-278, 18, -22, () => draw3DBox(-278, 0, -22, 8, 38, 8, '#0F2D69'));
+  pushItem(-278, 18, 22,  () => draw3DBox(-278, 0, 22,  8, 38, 8, '#0F2D69'));
+  pushItem(-278, 40, 0,   () => draw3DBox(-278, 36, 0,  10, 8, 54, '#F2B705'));
+
+  pushItem(278, 18, -22, () => draw3DBox(278, 0, -22, 8, 38, 8, '#15803D'));
+  pushItem(278, 18, 22,  () => draw3DBox(278, 0, 22,  8, 38, 8, '#15803D'));
+  pushItem(278, 40, 0,   () => draw3DBox(278, 36, 0,  10, 8, 54, '#22C55E'));
+
+  pushItem(-58, 16, -141, () => draw3DBox(-58, 0, -141, 98, 32, 3, '#7DD3FC', 0.38, '#0284C7'));
+  pushItem(68,  16, -145, () => draw3DBox(68,  0, -145, 122, 32, 3, '#7DD3FC', 0.38, '#0284C7'));
+  pushItem(-58, 16, 141,  () => draw3DBox(-58, 0, 141,  98, 22, 3, '#FDE68A', 0.34, '#D97706'));
+  pushItem(68,  16, 145,  () => draw3DBox(68,  0, 145,  122, 22, 3, '#FDE68A', 0.34, '#D97706'));
+
+  for (const m of STAGE_META) {
+    const st = sim.stages[m.key];
+    const isPoli = m.key.startsWith('pem') || m.key.startsWith('tind');
+    for (const srv of st.servers) {
+      const sp = srv.pos, busy = srv.patient !== null;
+      const deskCol = !srv.active ? '#94A3B8' : (m.key === 'farm' ? '#163876' : (m.key === 'reg' ? '#1E64B4' : (m.key.includes('Uro') ? '#D97706' : '#0284C7')));
+      const beaconCol = !srv.active ? '#64748B' : (busy ? '#EF4444' : '#22C55E');
+
+      pushItem(sp.x, 8, sp.z, () => {
+        draw3DBox(sp.x, 0, sp.z, 18, 13, 30, srv.active ? '#FFFFFF' : '#CBD5E1', srv.active ? 1 : 0.65, '#94A3B8');
+        draw3DBox(sp.x, 13, sp.z, 20, 2.5, 32, deskCol, srv.active ? 1 : 0.55);
+        if (srv.active) draw3DBox(sp.x - 1, 15.5, sp.z - 6, 4, 7, 9, '#1E293B');
+        draw3DBox(sp.x - 7, 15.5, sp.z + 12, 4, 9, 4, beaconCol);
+      });
+
+      if (srv.active) {
+        const coat = m.key === 'reg' ? '#1E40AF' : '#F8FAFC';
+        pushItem(sp.staffX, 10, sp.staffZ, () => draw3DHuman(sp.staffX, sp.staffZ, coat, '#1E293B', 0, false, true, 1));
+      }
+
+      if (isPoli && srv.idx > 0) {
+        const divZ = sp.z - sp.step * 0.5;
+        pushItem(sp.x - 6, 12, divZ, () => draw3DBox(sp.x - 6, 0, divZ, 44, 24, 2, '#93C5FD', 0.30, '#60A5FA'));
+      }
+    }
+  }
+
+  for (const p of sim.patients) {
+    if (p.alpha <= 0.03) continue;
+    const shirt = p.poli === 'tht' ? '#0284C7' : '#D97706';
+    const pants = p.poli === 'tht' ? '#0F2D69' : '#78350F';
+    pushItem(p.x, 10, p.z, () => draw3DHuman(p.x, p.z, shirt, pants, p.walkPhase, p.moving, false, p.alpha));
+  }
+
+  items.sort((a, b) => b.depth - a.depth);
+  for (const it of items) it.draw();
+
+  // Floating Labels & Server Progress Bars
+  for (const m of STAGE_META) {
+    const z = WORLD.zones[m.key], st = sim.stages[m.key], qLen = st.queue.length;
+    const lp = project(z.cx, 44, z.cz);
+    const txt = `${z.label} | Antre: ${qLen}`;
+    ctx.save(); ctx.font = '700 12px Segoe UI, sans-serif';
+    const tw = ctx.measureText(txt).width + 18;
+    ctx.fillStyle = qLen >= 6 ? 'rgba(185,28,28,0.94)' : 'rgba(15,45,105,0.90)';
+    ctx.beginPath(); ctx.roundRect(lp.sx - tw / 2, lp.sy - 12, tw, 23, 11); ctx.fill();
+    ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'center'; ctx.fillText(txt, lp.sx, lp.sy + 3.5); ctx.restore();
+
+    for (const srv of st.servers) {
+      if (!srv.active || !srv.patient) continue;
+      const prog = Math.min(1, Math.max(0, (sim.time - srv.startTime) / Math.max(1, srv.endTime - srv.startTime)));
+      const bp = project(srv.pos.x, 29, srv.pos.z);
+      ctx.save();
+      ctx.fillStyle = 'rgba(15,23,42,0.72)'; ctx.beginPath(); ctx.roundRect(bp.sx - 20, bp.sy - 4, 40, 7, 3.5); ctx.fill();
+      ctx.fillStyle = '#F2B705'; ctx.beginPath(); ctx.roundRect(bp.sx - 18.5, bp.sy - 2.5, 37 * prog, 4, 2); ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  const drawPortalBadge = (wx, wz, label, bg) => {
+    const p = project(wx, 54, wz);
+    ctx.save(); ctx.font = '800 12px Segoe UI, sans-serif';
+    const tw = ctx.measureText(label).width + 16;
+    ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(p.sx - tw / 2, p.sy - 11, tw, 22, 10); ctx.fill();
+    ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'center'; ctx.fillText(label, p.sx, p.sy + 4); ctx.restore();
+  };
+  drawPortalBadge(-278, 0, `DATANG: ${sim.nextArrivalIdx}`, '#0F2D69');
+  drawPortalBadge(278,  0, `KELUAR: ${sim.completed.length}`, '#15803D');
+
+  ctx.save();
+  ctx.fillStyle = 'rgba(15,45,105,0.82)'; ctx.beginPath(); ctx.roundRect(14, H - 36, 480, 24, 8); ctx.fill();
+  ctx.fillStyle = '#FFFFFF'; ctx.font = '700 12px Segoe UI, sans-serif';
+  ctx.fillText(`RS UNAIR 3D | ${CONFIG.scenarioName} | t = ${formatClock(sim.time)}`, 24, H - 20);
+  ctx.restore();
+}
+
+// =========================================================================
+// 5. HUD & CONTROLS
+// =========================================================================
+function buildUtilDom() {
+  const el = document.getElementById('utilGrid');
+  el.innerHTML = '';
+  for (const m of STAGE_META) {
+    const div = document.createElement('div');
+    div.className = 'util-item';
+    div.innerHTML = `
+      <div class="util-top">
+        <span>${m.label} <span id="uCnt_${m.key}" style="color:var(--muted);font-weight:400;"></span></span>
+        <span id="uVal_${m.key}" class="util-meta">0,0%</span>
+      </div>
+      <div class="bar-track">
+        <div id="uBar_${m.key}" class="bar-fill"></div>
+        <div class="bar-thresh"></div>
+      </div>
+    `;
+    el.appendChild(div);
+  }
+}
+
+function updateHUD() {
+  document.getElementById('kpiClock').textContent = formatClock(sim.time);
+  document.getElementById('kpiClockSub').textContent = `${Math.round(sim.time).toLocaleString('id-ID')} dtk (Seed ${CONFIG.seed})`;
+  const active = sim.nextArrivalIdx - sim.completed.length;
+  let totalQ = 0, maxQ = -1, bn = '-', maxU = -1, maxUName = '-';
+
+  for (const m of STAGE_META) {
+    const st = sim.stages[m.key];
+    totalQ += st.queue.length;
+    if (st.queue.length > maxQ && st.queue.length > 0) { maxQ = st.queue.length; bn = `${m.short} (${maxQ})`; }
+    const activeSrvs = st.servers.filter(s => s.active);
+    const avgU = sim.time > 0 ? activeSrvs.reduce((a, s) => a + s.busyTotal / sim.time, 0) / activeSrvs.length : 0;
+    if (avgU > maxU) { maxU = avgU; maxUName = m.short; }
+    document.getElementById(`uCnt_${m.key}`).textContent = `(${st.activeCount} srv)`;
+    document.getElementById(`uVal_${m.key}`).textContent = `${(avgU * 100).toFixed(1).replace('.', ',')}% (${avgU.toFixed(3).replace('.', ',')})`;
+    const bar = document.getElementById(`uBar_${m.key}`);
+    bar.style.width = `${Math.min(100, avgU * 100)}%`;
+    bar.style.background = avgU >= 0.5 ? '#EF4444' : (avgU >= 0.3 ? '#F59E0B' : '#1E64B4');
+  }
+
+  document.getElementById('kpiExited').textContent = `${sim.completed.length} / ${CONFIG.targetN}`;
+  document.getElementById('kpiActive').textContent = `Di sistem: ${active} | Antre: ${totalQ}`;
+  const avgLos = sim.completed.length > 0 ? sim.completed.reduce((a, p) => a + p.los, 0) / sim.completed.length : 0;
+  document.getElementById('kpiLOS').textContent = `${(avgLos / 60).toFixed(1).replace('.', ',')} mnt`;
+  document.getElementById('kpiLOSSub').textContent = `${Math.round(avgLos).toLocaleString('id-ID')} dtk`;
+
+  const totalSrv = Object.values(CONFIG.counts).reduce((a, b) => a + b, 0);
+  document.getElementById('kpiServers').textContent = `${totalSrv} Server`;
+  document.getElementById('kpiBottleneck').textContent = maxQ > 0 ? `Antre terbanyak: ${bn}` : `Utilitas tertinggi: ${maxUName}`;
+  document.getElementById('badgeScenario').textContent = CONFIG.scenarioName;
+}
+
+function formatClock(sec) {
+  const s = Math.floor(sec);
+  return `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+}
+
+function tick(ts) {
+  if (lastFrameTs === null) lastFrameTs = ts;
+  const dtReal = Math.min(0.05, (ts - lastFrameTs) / 1000);
+  lastFrameTs = ts;
+  if (autoOrbit) cam.tYaw += dtReal * 0.25;
+  const damp = Math.min(1, dtReal * 9);
+  cam.yaw += (cam.tYaw - cam.yaw) * damp;
+  cam.pitch += (cam.tPitch - cam.pitch) * damp;
+  cam.zoom += (cam.tZoom - cam.zoom) * damp;
+  cam.panX += (cam.tPanX - cam.panX) * damp;
+  cam.panZ += (cam.tPanZ - cam.panZ) * damp;
+  if (running && !sim.finished) stepSim(dtReal * CONFIG.speed);
+  updateVisuals(dtReal);
+  render3DScene();
+  updateHUD();
+  requestAnimationFrame(tick);
+}
+
+function updatePlayButton() {
+  const btn = document.getElementById('btnPlayPause');
+  if (sim.finished) { btn.textContent = 'Ulangi'; btn.className = 'btn btn-play'; }
+  else if (running) { btn.textContent = 'Jeda'; btn.className = 'btn btn-pause'; }
+  else { btn.textContent = 'Mulai'; btn.className = 'btn btn-play'; }
+}
+
+function togglePlay() {
+  if (sim.finished) { resetSim(); running = true; } else running = !running;
+  updatePlayButton();
+}
+function resetSim() { running = false; sim = createSimulation(); updatePlayButton(); render3DScene(); updateHUD(); }
+function setSpeed(v) { CONFIG.speed = Number(v) || 90; }
+
+function stylePresets(activeId) {
+  ['btnPresetAwal', 'btnPresetOpt', 'btnPresetUro'].forEach(id => {
+    document.getElementById(id).className = (id === activeId) ? 'btn btn-navy' : 'btn';
+  });
+}
+
+function applyPreset(key) {
+  CONFIG.presetKey = key;
+  if (key === 'awal') {
+    CONFIG.counts = { reg: 3, pemTht: 1, pemUro: 1, tindTht: 2, tindUro: 2, farm: 3 };
+    CONFIG.scenarioName = 'Sistem Awal - 12 Server'; stylePresets('btnPresetAwal');
+  } else if (key === 'optimum') {
+    CONFIG.counts = { reg: 1, pemTht: 1, pemUro: 1, tindTht: 2, tindUro: 2, farm: 1 };
+    CONFIG.scenarioName = 'Sistem Optimum - 8 Server'; stylePresets('btnPresetOpt');
+  } else if (key === 'uro3') {
+    CONFIG.counts = { reg: 1, pemTht: 1, pemUro: 1, tindTht: 2, tindUro: 3, farm: 1 };
+    CONFIG.scenarioName = 'Eksperimen - 9 Server (+1 Urologi)'; stylePresets('btnPresetUro');
+  }
+  resetSim();
+}
+
+function openSettings() {
+  document.getElementById('inReg').value = CONFIG.counts.reg;
+  document.getElementById('inPemTht').value = CONFIG.counts.pemTht;
+  document.getElementById('inPemUro').value = CONFIG.counts.pemUro;
+  document.getElementById('inTindTht').value = CONFIG.counts.tindTht;
+  document.getElementById('inTindUro').value = CONFIG.counts.tindUro;
+  document.getElementById('inFarm').value = CONFIG.counts.farm;
+  document.getElementById('inTargetN').value = CONFIG.targetN;
+  document.getElementById('inSeed').value = CONFIG.seed;
+  document.getElementById('inArrMode').value = CONFIG.arrivalMode;
+  document.getElementById('settingsModal').classList.add('open');
+}
+
+function closeSettings() { document.getElementById('settingsModal').classList.remove('open'); }
+
+function saveSettings() {
+  CONFIG.counts.reg     = Math.max(1, Math.min(3, Number(document.getElementById('inReg').value) || 3));
+  CONFIG.counts.pemTht  = Math.max(1, Math.min(2, Number(document.getElementById('inPemTht').value) || 1));
+  CONFIG.counts.pemUro  = Math.max(1, Math.min(2, Number(document.getElementById('inPemUro').value) || 1));
+  CONFIG.counts.tindTht = Math.max(1, Math.min(3, Number(document.getElementById('inTindTht').value) || 2));
+  CONFIG.counts.tindUro = Math.max(1, Math.min(3, Number(document.getElementById('inTindUro').value) || 2));
+  CONFIG.counts.farm    = Math.max(1, Math.min(3, Number(document.getElementById('inFarm').value) || 3));
+  CONFIG.targetN        = Math.max(20, Math.min(150, Number(document.getElementById('inTargetN').value) || 88));
+  CONFIG.seed           = Math.max(1, Number(document.getElementById('inSeed').value) || 2026);
+  CONFIG.arrivalMode    = document.getElementById('inArrMode').value;
+  const total = Object.values(CONFIG.counts).reduce((a, b) => a + b, 0);
+  CONFIG.scenarioName = `Kustom - ${total} Server`;
+  stylePresets('');
+  closeSettings();
+  resetSim();
+}
+
+let mediaRecorder = null, recChunks = [];
+function toggleRecord() {
+  const btn = document.getElementById('btnRecord');
+  if (mediaRecorder && mediaRecorder.state === 'recording') {
+    mediaRecorder.stop(); btn.classList.remove('rec-pulse'); btn.textContent = 'Rekam Video'; return;
+  }
+  try {
+    const stream = canvas.captureStream(30);
+    const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
+    recChunks = [];
+    mediaRecorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 5000000 });
+    mediaRecorder.ondataavailable = e => { if (e.data && e.data.size > 0) recChunks.push(e.data); };
+    mediaRecorder.onstop = () => {
+      const blob = new Blob(recChunks, { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `animasi_3d_rsunair_${CONFIG.presetKey}.webm`; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 3000);
+    };
+    mediaRecorder.start();
+    if (!running) togglePlay();
+    btn.classList.add('rec-pulse'); btn.textContent = 'Stop & Unduh';
+  } catch (err) {
+    alert('Perekaman langsung tidak didukung di browser ini: ' + err.message);
+  }
+}
+
+buildUtilDom();
+sim = createSimulation();
+updatePlayButton();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
